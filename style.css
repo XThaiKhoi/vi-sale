@@ -94,7 +94,11 @@ ul{list-style:none;margin:0;padding:0}.leg{display:grid;gap:8px}.leg li{display:
 nav{position:fixed;left:max(10px,calc(50% - 330px));right:max(10px,calc(50% - 330px));bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:24px;padding:6px;box-shadow:0 8px 28px light-dark(#17182b2b,#0009)}
 nav button{display:grid;justify-items:center;gap:2px;background:none;border-radius:18px;padding:6px 0;min-height:54px;font-size:13px;color:var(--mute);letter-spacing:-.02em;white-space:nowrap}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current]{color:var(--bad);background:light-dark(#ff5b4a17,#ff5b4a26)}
-.toast{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:480px;margin:auto;z-index:40;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px;opacity:0;visibility:hidden;transition:opacity .2s}.toast.on{opacity:1;visibility:visible}.toast button{background:var(--sun);color:#17182b}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:480px;margin:auto;z-index:40;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px;opacity:0;visibility:hidden;transition:opacity .2s}.toast.on{opacity:1;visibility:visible}.toast button{flex:none;white-space:nowrap;background:var(--sun);color:#17182b}
 @media(max-width:350px){.pie{grid-template-columns:1fr}.donut{width:150px;margin:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.incTop{margin-bottom:12px}
+.pop{animation:pop .7s ease-out}@keyframes pop{30%{transform:scale(1.06)}}.bal,.pill b,.net{transform-origin:left center}
+.drain{color:var(--ok)!important}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
 .mem{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:99px;background:var(--soft);font-weight:600;font-size:15px}

@@ -18,12 +18,18 @@ const WD=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Th�
 
 /* ---------- Dữ liệu trên máy ---------- */
 const LS='visale-data-v1',LD='visale-deals-v1';
-const blank=()=>({expenses:[],groups:[],incomes:{},budgets:{},profile:[],follow:[],sent:[],onlyMine:false,lastBackup:null,changes:0});
+const blank=()=>({expenses:[],groups:[],inc:null,rate:0,budgets:{},profile:[],follow:[],sent:[],onlyMine:false,lastBackup:null,changes:0});
 let S=blank(),storeOK=true;
 const load=()=>{try{const j=JSON.parse(localStorage.getItem(LS));if(j)S={...blank(),...j}}catch(e){storeOK=false}};
+/* Bản cũ lưu mỗi tháng một bộ số trong S.incomes. Đổi sang từng khoản, giữ nguyên tổng của mọi tháng. S.incomes được để lại làm bản dự phòng. */
+function fromMonths(inc){const out=[],ms=Object.keys(inc||{}).filter(k=>/^\d{4}-\d{2}$/.test(k)&&inc[k]).sort(),n=v=>Math.max(0,Number(v)||0);let rate=0;
+ for(const kind of['fixed','aside']){let last=null;for(const m of ms){const v=Math.round(n(inc[m][kind]));if(last&&last.amt===v)continue;if(last)last.to=m;last=v?{id:`cu-${kind}-${m}`,kind,from:m,to:null,amt:v}:null;if(last)out.push(last)}}
+ for(const m of ms){const x=inc[m],usd=n(x.usd),r=n(x.rate);if(r)rate=r;if(usd&&r)out.push({id:'cu-usd-'+m,kind:'usd',from:m,usd,rate:r,amt:Math.round(usd*r)});if(n(x.other))out.push({id:'cu-other-'+m,kind:'other',from:m,amt:Math.round(n(x.other))})}
+ return{list:out,rate}}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S));storeOK=true}catch(e){storeOK=false;toast('Máy không cho lưu dữ liệu. Hãy xuất file sao lưu ngay.')}};
 const change=()=>{S.changes++;save()};
 load();
+if(!Array.isArray(S.inc)){const o=fromMonths(S.incomes);S.inc=o.list;S.rate=o.rate;if(o.list.length)save()}
 
 let toastT,undoFn;
 function toast(t,undo){const el=$('toast');el.firstChild.textContent=t;undoFn=undo;el.lastChild.hidden=!undo;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),undo?6000:3500)}
@@ -44,18 +50,34 @@ const dot=(c,lg)=>`<span class="dot${lg?' lg':''}" style="background:${c.c}"><sv
 const monthOf=s=>s.slice(0,7);
 let cur=monthOf(today()),editing=false,editId=null,cat='an';
 const shift=(m,n)=>{const[y,mm]=m.split('-').map(Number);return monthOf(iso(new Date(y,mm-1+n,1)))};
-/* Tháng chưa nhập thì lấy tiền cố định, tỷ giá, khoản để riêng của tháng gần nhất trước đó. */
-function incomeOf(m){if(S.incomes[m])return S.incomes[m];const p=Object.keys(S.incomes).filter(k=>k<m).sort().pop(),x=S.incomes[p]||{};return{fixed:x.fixed||0,usd:0,rate:x.rate||0,other:0,aside:x.aside||0}}
-const total=x=>x.fixed+x.usd*x.rate+x.other;
+/* Khoản "fixed" và "aside" lặp lại từ tháng from đến trước tháng to. "usd" và "other" chỉ tính trong tháng from. */
+const loops=x=>x.kind==='fixed'||x.kind==='aside';
+const incIn=m=>S.inc.filter(x=>loops(x)?x.from<=m&&(!x.to||m<x.to):x.from===m);
+function incomeOf(m){const l=incIn(m),add=f=>l.filter(f).reduce((s,x)=>s+x.amt,0);return{total:add(x=>x.kind!=='aside'),aside:add(x=>x.kind==='aside')}}
+
+/* ---------- Hiệu ứng khi lưu: ô nhập chạy về 0, số tổng chạy lên ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let busy=false,glide=false;
+const run=(ms,step)=>new Promise(ok=>{if(calm.matches||document.hidden){step(1);return ok()}const t0=performance.now();let end=false;const fin=()=>{if(!end){end=true;step(1);ok()}};
+ const f=t=>{if(end)return;const p=Math.min(1,Math.max(0,(t-t0)/ms));if(p===1)return fin();step(1-(1-p)**3);requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(fin,ms+300)});
+async function drain(els){els=els.filter(i=>num(i.value));if(!els.length)return;busy=true;document.activeElement?.blur();const from=els.map(i=>i.id==='usd'?dec(i.value):num(i.value));els.forEach(i=>i.classList.add('drain'));
+ await run(420,p=>els.forEach((i,k)=>i.value=p===1?'0':Math.round(from[k]*(1-p)).toLocaleString('vi-VN')));
+ await new Promise(r=>setTimeout(r,calm.matches?0:220));els.forEach(i=>{i.classList.remove('drain');i.value=''});busy=false}
+/* Số đang chạy luôn dừng đúng giá trị mới nhất. */
+const shown=new Map();
+function setNum(id,v){const el=$(id),old=shown.get(id),from=old?.v;shown.set(id,{v});const me=shown.get(id);
+ if(!glide||from==null||from===v||calm.matches){el.textContent=fmt(v);return}
+ el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');run(700,p=>{if(shown.get(id)===me)el.textContent=fmt(from+(v-from)*p)})}
+const gliding=fn=>{glide=true;try{fn()}finally{glide=false}};
 
 function drawSpend(){
- const[y,m]=cur.split('-').map(Number),inc=incomeOf(cur),income=total(inc);
+ const[y,m]=cur.split('-').map(Number),inc=incomeOf(cur),income=inc.total;
  $('perLabel').textContent=`${m}/${y}`;$('incM').textContent=`${m}/${y}`;
  const list=S.expenses.filter(e=>monthOf(e.date)===cur).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
  const spent=list.reduce((s,e)=>s+e.amt,0),left=income-spent,p=income?spent/income*100:0;
- $('left').textContent=fmt(left);$('left').classList.toggle('neg',left<0);
+ setNum('left',left);$('left').classList.toggle('neg',left<0);
  $('meter').style.width=Math.min(100,p)+'%';$('pct').textContent=income?`Đã dùng ${Math.round(p)}%`:'Nhập thu nhập ở phần Thu nhập';
- $('sSpent').textContent=fmt(spent);$('sInc').textContent=fmt(income);$('sFix').textContent=fmt(inc.aside);
+ setNum('sSpent',spent);setNum('sInc',income);setNum('sFix',inc.aside);setNum('incSum',income);$('incFix').textContent=inc.aside?`Để riêng ${fmt(inc.aside)}`:'';drawInc();
  const last=new Date(y,m,0).getDate(),days=cur===monthOf(today())?last-new Date().getDate()+1:0;
  $('sDay').textContent=days&&income?`${fmt(Math.max(0,left)/days)}/ngày · còn ${days} ngày`:'';
  const by={};list.forEach(e=>{const k=catOf(e.cat).k;by[k]=(by[k]||0)+e.amt});
@@ -74,18 +96,39 @@ function drawSpend(){
   const c=catOf(e.cat);h+=`<li><button class="ed" data-id="${esc(e.id)}" aria-label="Sửa ${esc(e.note)}, ${fmt(e.amt)}">${dot(c,1)}<span><b>${esc(e.note)}</b><small>${c.n} · ${esc(e.method)}</small></span><span class="a">-${fmt(e.amt)}</span></button><button class="del" data-id="${esc(e.id)}" aria-label="Xoá ${esc(e.note)}">×</button></li>`}
  $('rows').innerHTML=h||`<li class="empty">${q?'Không có khoản nào khớp.':'Chưa có khoản chi nào trong tháng này.'}</li>`;
 }
-function fillInc(){const x=incomeOf(cur),v=n=>n?n.toLocaleString('vi-VN'):'';$('fixed').value=v(x.fixed);$('usd').value=x.usd||'';$('rate').value=v(x.rate);$('other').value=v(x.other);$('aside').value=v(x.aside);sumInc()}
-const readInc=()=>({fixed:num($('fixed').value),usd:dec($('usd').value),rate:num($('rate').value),other:num($('other').value),aside:num($('aside').value)});
-const sumInc=()=>$('incSum').textContent=fmt(total(readInc()));
+const KN={fixed:'Tiền cố định',usd:'Tiền tự tay kiếm',other:'Thu nhập khác',aside:'Để riêng'},KC={fixed:'#2f5bff',usd:'#168a52',other:'#ff9f1c',aside:'#8b8aa0'};
+const mName=m=>`${+m.slice(5)}/${m.slice(0,4)}`;
+let incId=null;
+function drawInc(){const l=incIn(cur).sort((a,b)=>Object.keys(KN).indexOf(a.kind)-Object.keys(KN).indexOf(b.kind));
+ $('incL').innerHTML=l.map(x=>`<li><button class="ed" data-id="${esc(x.id)}" aria-label="Sửa ${KN[x.kind]}, ${fmt(x.amt)}">${dot({k:x.kind==='aside'?'kc':'tk',c:KC[x.kind]},1)}<span><b>${KN[x.kind]}</b><small>${loops(x)?'Lặp lại mỗi tháng':x.kind==='usd'?`${x.usd.toLocaleString('vi-VN')} USD × ${fmt(x.rate)}`:'Chỉ tháng này'}</small></span><span class="a">${fmt(x.amt)}</span></button><button class="del" data-id="${esc(x.id)}" aria-label="Xoá ${KN[x.kind]}">×</button></li>`).join('')||'<li class="empty">Chưa ghi khoản thu nào.</li>'}
+/* x là khoản đang sửa. Không có x thì form về trạng thái thêm mới. */
+function fillInc(x){incId=x?.id||null;['fixed','usd','other','aside'].forEach(k=>$(k).value='');$('rate').value=(x?.rate||S.rate||0)?(x?.rate||S.rate).toLocaleString('vi-VN'):'';
+ if(x)$(x.kind).value=x.kind==='usd'?String(x.usd).replace('.',','):x.amt.toLocaleString('vi-VN');
+ $$('#inc [data-k]').forEach(l=>l.hidden=!!x&&l.dataset.k!==x.kind);$('incT').textContent=x?'Sửa '+KN[x.kind].toLowerCase():'Thêm thu nhập';$('incB').textContent=x?'Lưu thay đổi':'Lưu thu nhập';$('incX').hidden=!x;
+ $('incN').hidden=!!x&&!loops(x)}
+/* Sửa hay xoá khoản lặp lại chỉ tính từ tháng đang xem, các tháng trước giữ nguyên. */
+function cutInc(x){if(loops(x)&&x.from<cur)x.to=cur;else S.inc=S.inc.filter(v=>v!==x)}
+const incUndo=was=>()=>{[S.inc,S.rate]=JSON.parse(was);change();fillInc();gliding(drawSpend)};
 const move=n=>{cur=shift(cur,n);editing=false;fillInc();drawSpend()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 const setSeg=s=>{document.body.dataset.seg=s;$$('#seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===s));$$('div[data-s]').forEach(x=>x.hidden=x.dataset.s!==s);if(s==='split')drawSplit()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b)setSeg(b.dataset.s)};
 const group=i=>{const v=num(i.value);i.value=v?v.toLocaleString('vi-VN'):''};
-$('inc').oninput=e=>{if(e.target.id!=='usd')group(e.target);sumInc()};
-$('inc').onsubmit=e=>{e.preventDefault();const x=readInc();if(x.usd&&!x.rate){toast('Nhập tỷ giá để quy đổi USD.');$('rate').focus();return}
- S.incomes[cur]=x;change();drawSpend();document.activeElement.blur();toast('Đã lưu thu nhập.')};
-$('editB').onclick=()=>{if(editing){$$('[data-b]').forEach(i=>S.budgets[i.dataset.b]=num(i.value));change();toast('Đã lưu ngân sách.')}editing=!editing;drawSpend()};
+$('inc').oninput=e=>{if(e.target.id!=='usd')group(e.target)};
+$('inc').onsubmit=async e=>{e.preventDefault();if(busy)return;const v={fixed:num($('fixed').value),usd:dec($('usd').value),other:num($('other').value),aside:num($('aside').value)},rate=num($('rate').value),ks=Object.keys(v).filter(k=>v[k]>0);
+ if(!ks.length){toast('Nhập số tiền trước nhé.');return}
+ if(v.usd&&!rate){toast('Nhập tỷ giá để quy đổi USD.');$('rate').focus();return}
+ const was=JSON.stringify([S.inc,S.rate]),old=S.inc.find(x=>x.id===incId);if(rate)S.rate=rate;
+ if(old){const to=old.to||null,same=!loops(old)||old.from>=cur;cutInc(old);S.inc.push(mk(old.kind,same?old.id:null,same?old.from:cur,to))}else ks.forEach(k=>S.inc.push(mk(k)));
+ function mk(kind,id,from=cur,to=null){const x={id:id||uid(),kind,from,amt:kind==='usd'?Math.round(v.usd*rate):v[kind]};if(kind==='usd'){x.usd=v.usd;x.rate=rate}if(loops(x))x.to=to;return x}
+ change();if($('incSum').getBoundingClientRect().top<0)scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});gliding(drawSpend);if(storeOK)await drain(['fixed','usd','other','aside'].map($));
+ fillInc();const gain=ks.filter(k=>k!=='aside').reduce((s,k)=>s+(k==='usd'?Math.round(v.usd*rate):v[k]),0);
+ if(storeOK)toast(old?'Đã lưu thay đổi.':gain?`Đã cộng ${fmt(gain)} vào thu nhập tháng ${mName(cur)}.`:'Đã lưu khoản để riêng.',incUndo(was))};
+$('incX').onclick=()=>fillInc();
+$('incL').onclick=e=>{const b=e.target.closest('[data-id]'),x=b&&S.inc.find(v=>v.id===b.dataset.id);if(!x||busy)return;
+ if(b.className==='ed'){fillInc(x);$('inc').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});$(x.kind).focus({preventScroll:true});return}
+ const was=JSON.stringify([S.inc,S.rate]);cutInc(x);change();fillInc();gliding(drawSpend);toast(loops(x)&&x.to?`Đã bỏ ${KN[x.kind].toLowerCase()} từ tháng ${mName(cur)}.`:'Đã xoá '+KN[x.kind].toLowerCase()+'.',incUndo(was))};
+$('editB').onclick=async()=>{if(busy)return;if(editing){$$('[data-b]').forEach(i=>S.budgets[i.dataset.b]=num(i.value));change();if(storeOK){await drain($$('[data-b]'));toast('Đã lưu ngân sách.')}}editing=!editing;drawSpend()};
 $('cats').oninput=e=>group(e.target);
 $('txq').oninput=drawSpend;
 
@@ -94,7 +137,7 @@ $('quick').innerHTML=[20,35,50,100,200,500].map(v=>`<button type="button" data-a
 $('method').innerHTML=METHODS.map(m=>`<option>${m}</option>`).join('');
 let back,openEl;
 function show(el,focus){back=document.activeElement;openEl=el;el.inert=false;el.scrollTop=0;el.classList.add('open');$('scrim').classList.add('on');focus.focus({preventScroll:true})}
-function closeSheet(){if(!openEl)return;openEl.classList.remove('open');$('scrim').classList.remove('on');document.activeElement?.blur();openEl.inert=true;openEl=null;back?.focus?.({preventScroll:true})}
+function closeSheet(){if(!openEl||busy)return;openEl.classList.remove('open');$('scrim').classList.remove('on');document.activeElement?.blur();openEl.inert=true;openEl=null;back?.focus?.({preventScroll:true})}
 function openSheet(x){editId=x?.id||null;cat=x?.cat||cat;$('shT').textContent=x?'Sửa khoản chi':'Thêm khoản chi';
  $('amt').value=x?x.amt.toLocaleString('vi-VN'):'';$('note').value=x?.note||'';$('date').value=x?.date||today();
  if(x){if(!METHODS.includes(x.method)&&![...$('method').options].some(o=>o.value===x.method))$('method').add(new Option(x.method));$('method').value=x.method}
@@ -104,17 +147,17 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('amt').oninput=e=>group(e.target);
 $('quick').onclick=e=>{const b=e.target.closest('button');if(b)$('amt').value=Number(b.dataset.a).toLocaleString('vi-VN')};
 $('catChips').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.k;$$('#catChips button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
-$('f').onsubmit=e=>{e.preventDefault();const amt=num($('amt').value),note=$('note').value.trim(),date=$('date').value;
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;const amt=num($('amt').value),note=$('note').value.trim(),date=$('date').value;
  if(!amt||!note||!isDate(date)){toast('Điền số tiền và khoản chi trước nhé.');return}
  const old=S.expenses.find(v=>v.id===editId);
  const x={id:old?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date,note,cat,method:$('method').value,amt,ts:old?.ts||Date.now()};
  S.expenses=S.expenses.filter(v=>v.id!==x.id).concat(x);change();
- if(monthOf(date)!==cur){cur=monthOf(date);fillInc()}
- closeSheet();drawSpend();if(storeOK)toast('Đã lưu: '+note);navigator.storage?.persist?.().catch(()=>{})};
+ const stay=monthOf(date)===cur;if(!stay){cur=monthOf(date);fillInc()}
+ if(storeOK)await drain([$('amt')]);closeSheet();stay?gliding(drawSpend):drawSpend();if(storeOK)toast('Đã lưu: '+note);navigator.storage?.persist?.().catch(()=>{})};
 $('rows').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const x=S.expenses.find(v=>v.id===b.dataset.id);if(!x)return;
  const g=S.groups.find(g=>g.bills.some(v=>'g-'+v.id===x.id)),bill=g?.bills.find(v=>'g-'+v.id===x.id);
  if(b.className==='ed'){if(!bill)return openSheet(x);gid=g.id;setSeg('split');return openBill(bill)}
- S.expenses=S.expenses.filter(v=>v!==x);if(bill)bill.mine=false;change();drawSpend();toast('Đã xoá '+x.note,()=>{S.expenses.push(x);if(bill)bill.mine=true;change();drawSpend()})};
+ S.expenses=S.expenses.filter(v=>v!==x);if(bill)bill.mine=false;change();gliding(drawSpend);toast('Đã xoá '+x.note,()=>{S.expenses.push(x);if(bill)bill.mine=true;change();drawSpend()})};
 
 /* ---------- Chia tiền nhóm ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -136,7 +179,7 @@ function drawSplit(){
  $('gNew').hidden=!form;$('gBody').hidden=form;if(form)return;
  const net=balance(g)[ME],st=settle(g),used=new Set([...g.bills.flatMap(b=>[b.payer,...Object.keys(sharesOf(b))]),...g.pays.flatMap(p=>[p.from,p.to])]);
  const log=[...g.bills.map(b=>({d:b.date,ts:b.ts,b})),...g.pays.map(p=>({d:p.date,ts:p.ts,p}))].sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
- $('gBody').innerHTML=`<div class="card"><div class="sub">${net>0?'Bạn được nhận lại':net<0?'Bạn cần trả':'Phần của bạn'}</div><div class="net ${net>0?'ok':net<0?'over':''}">${net?fmt(Math.abs(net)):'Đã xong'}</div><p class="note">Cả nhóm đã chi ${fmt(g.bills.reduce((s,b)=>s+b.amt,0))}</p>
+ $('gBody').innerHTML=`<div class="card"><div class="sub">${net>0?'Bạn được nhận lại':net<0?'Bạn cần trả':'Phần của bạn'}</div><div class="net ${net>0?'ok':net<0?'over':''} ${glide?'pop':''}">${net?fmt(Math.abs(net)):'Đã xong'}</div><p class="note">Cả nhóm đã chi ${fmt(g.bills.reduce((s,b)=>s+b.amt,0))}</p>
  ${st.map((x,i)=>`<div class="debt"><span>${esc(nm(g,x.from))} trả ${esc(low(nm(g,x.to)))}<b>${fmt(x.amt)}</b></span><button type="button" data-paid="${i}">Đã trả</button></div>`).join('')}
  <div class="btns"><button type="button" class="pri" data-act="add">Thêm khoản chung</button>${g.bills.length?'<button type="button" data-act="copy">Chép để gửi nhóm</button>':''}</div></div>
  <div class="card"><h2>Các khoản</h2><ul class="tx">${log.map(({b,p})=>b?`<li><button class="ed" data-b="${esc(b.id)}" aria-label="Sửa ${esc(b.note)}">${dot(catOf(b.cat),1)}<span><b>${esc(b.note)}</b><small>${dm(b.date)} · ${esc(nm(g,b.payer))} trả · ${Object.keys(sharesOf(b)).length} người</small></span><span class="a">${fmt(b.amt)}</span></button><button class="del" data-db="${esc(b.id)}" aria-label="Xoá ${esc(b.note)}">×</button></li>`:`<li><div class="ed">${dot({k:'tk',c:'#168a52'},1)}<span><b>${esc(nm(g,p.from))} đã trả ${esc(low(nm(g,p.to)))}</b><small>${dm(p.date)}</small></span><span class="a">${fmt(p.amt)}</span></div><button class="del" data-dp="${esc(p.id)}" aria-label="Xoá lần trả này">×</button></li>`).join('')||'<li class="empty">Chưa có khoản nào. Thêm bữa ăn, vé xe hay tiền phòng để app tính ai trả ai.</li>'}</ul></div>
@@ -150,7 +193,7 @@ $('gNew').onsubmit=e=>{e.preventDefault();const seen=new Set(['ban']),ns=$('gMem
 function linkExp(b){S.expenses=S.expenses.filter(x=>x.id!=='g-'+b.id);const v=b.mine&&sharesOf(b)[ME];
  if(v)S.expenses.push({id:'g-'+b.id,date:b.date,note:b.note,cat:b.cat,method:'Chia nhóm',amt:v,ts:b.ts})}
 $('gBody').onclick=e=>{const el=e.target.closest('button');if(!el)return;const g=G(),k=el.dataset;
- const undoable=(msg,fn)=>{const was=JSON.stringify([S.groups,S.expenses]);fn();change();drawSplit();drawSpend();toast(msg,()=>{[S.groups,S.expenses]=JSON.parse(was);change();drawSplit();drawSpend()})};
+ const undoable=(msg,fn)=>{const was=JSON.stringify([S.groups,S.expenses]);fn();change();gliding(()=>{drawSplit();drawSpend()});toast(msg,()=>{[S.groups,S.expenses]=JSON.parse(was);change();drawSplit();drawSpend()})};
  if(k.b)return openBill(g.bills.find(b=>b.id===k.b));
  if(k.db){const b=g.bills.find(b=>b.id===k.db);return undoable('Đã xoá '+b.note,()=>{g.bills=g.bills.filter(x=>x!==b);S.expenses=S.expenses.filter(x=>x.id!=='g-'+b.id)})}
  if(k.dp)return undoable('Đã xoá lần trả này',()=>{g.pays=g.pays.filter(p=>p.id!==k.dp)});
@@ -182,10 +225,10 @@ $('bMode').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===m
  if(mode==='eq'&&old.amt&&old.who.length&&!$$('#bWho input[data-s]').some(i=>num(i.value))){const s=sharesOf(old);$$('#bWho input[data-s]').forEach(i=>i.value=s[i.dataset.s]?.toLocaleString('vi-VN')||'')}
  mode=b.dataset.m;calc()};
 $('bF').oninput=e=>{if(e.target.id==='bAmt'||e.target.matches('input[data-s]'))group(e.target);calc()};
-$('bF').onsubmit=e=>{e.preventDefault();const g=G(),b=readBill(),old=g.bills.find(x=>x.id===billId);
+$('bF').onsubmit=async e=>{e.preventDefault();if(busy)return;const g=G(),b=readBill(),old=g.bills.find(x=>x.id===billId);
  if(!b.amt||!b.note||!isDate(b.date)){toast('Điền tổng tiền và khoản gì trước nhé.');return}
  if(mode==='eq'?!b.who.length:Object.values(b.shares).reduce((s,v)=>s+v,0)!==b.amt){toast(mode==='eq'?'Chọn người cùng chia.':'Tổng từng người chưa khớp.');return}
- b.id=old?.id||uid();b.ts=old?.ts||Date.now();if(old)g.bills[g.bills.indexOf(old)]=b;else g.bills.push(b);linkExp(b);change();closeSheet();drawSplit();drawSpend();if(storeOK)toast('Đã lưu: '+b.note)};
+ b.id=old?.id||uid();b.ts=old?.ts||Date.now();if(old)g.bills[g.bills.indexOf(old)]=b;else g.bills.push(b);linkExp(b);change();if(storeOK)await drain([$('bAmt'),...$$('#bWho input[data-s]')]);closeSheet();gliding(()=>{drawSplit();drawSpend()});if(storeOK)toast('Đã lưu: '+b.note)};
 
 /* ---------- Cá nhân hoá: danh mục lựa chọn ---------- */
 const BANKS=[['tcb','Techcombank',[['priority-debit','Debit Priority Visa Signature'],['eco','Visa Eco'],['debit','Debit khác'],['credit','Thẻ tín dụng']]],
@@ -276,15 +319,15 @@ function drawFollow(){
  $('sendF').innerHTML=w.length?`<p class="note">${un.length?`Chưa có trong đợt cập nhật: ${esc(w.join(', '))}. App không tự gửi được, nên bạn bấm nút dưới rồi dán vào dự án trên Claude.`:`Đã chép danh sách: ${esc(w.join(', '))}. Brand sẽ có sale ở đây sau khi được thêm vào đợt cập nhật.`}</p><button type="button" id="sendB" class="${un.length?'pri':''}">Chép danh sách để gửi</button>`:S.follow.length?'<p class="note">Các brand này đều đã nằm trong đợt cập nhật.</p>':''}
 $('folls').onclick=e=>{const b=e.target.closest('button');if(b){follow(b.dataset.f);drawFollow()}};
 $('addF').onsubmit=e=>{e.preventDefault();const n=$('newF').value.trim();if(n&&!isF(n))follow(n);$('newF').value='';drawFollow()};
-$('sendF').onclick=async e=>{if(e.target.id!=='sendB')return;const w=waiting(),t='Thêm các brand này vào danh sách sale cập nhật hằng tuần: '+w.join(', ');
+$('sendF').onclick=async e=>{if(e.target.id!=='sendB')return;const w=waiting(),t='Cập nhật danh sách sale trong app và thêm các brand này: '+w.join(', ');
  try{await navigator.clipboard.writeText(t);S.sent=w;save();drawFollow();toast('Đã chép. Dán vào dự án trên Claude nhé.')}catch(x){toast('Máy không cho chép tự động. Hãy nhắn tên brand cho Claude.')}};
 
 /* ---------- Sao lưu ---------- */
 async function give(name,type,text){if(self.PREVIEW_DEALS){toast('Bản xem thử không xuất file được, app thật thì có.');return false}const file=new File([text],name,{type});
  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
-$('exp').onclick=async()=>{const{expenses,groups,incomes,budgets,profile,follow}=S;
- if(await give(`vi-sale-${today()}.json`,'application/json',JSON.stringify({app:'vi-sale',version:1,exported:today(),expenses,groups,incomes,budgets,profile,follow},null,1))){S.lastBackup=today();S.changes=0;save();drawMe()}};
+$('exp').onclick=async()=>{const{expenses,groups,inc,rate,budgets,profile,follow}=S;
+ if(await give(`vi-sale-${today()}.json`,'application/json',JSON.stringify({app:'vi-sale',version:2,exported:today(),expenses,groups,inc,rate,budgets,profile,follow},null,1))){S.lastBackup=today();S.changes=0;save();drawMe()}};
 $('csv').onclick=()=>{const c=v=>{v=String(v);if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
  give(`chi-tieu-${today()}.csv`,'text/csv','\ufeff'+[['Ngày','Tiêu gì','Danh mục','Trả bằng','Số tiền'].map(c).join(),...[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[c(e.date),c(e.note),c(catOf(e.cat).n),c(e.method),e.amt].join())].join('\r\n'))};
 $('imp').onclick=()=>$('impF').click();
@@ -298,7 +341,11 @@ $('impF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
    const bills=(g.bills||[]).filter(b=>b?.id&&isDate(b.date)&&int(b.amt)&&ok(b.payer)).map(b=>({id:String(b.id),amt:int(b.amt),note:String(b.note||'').slice(0,80),date:b.date,payer:b.payer,mode:b.mode==='amt'?'amt':'eq',who:(b.who||[]).filter(ok),shares:Object.fromEntries(Object.entries(b.shares||{}).filter(([i,v])=>ok(i)&&int(v)).map(([i,v])=>[i,int(v)])),mine:!!b.mine,cat:catOf(b.cat).k,ts:n(b.ts)})).filter(b=>b.mode==='eq'?b.who.length:Object.values(b.shares).reduce((s,v)=>s+v,0)===b.amt);
    const pays=(g.pays||[]).filter(p=>p?.id&&isDate(p.date)&&ok(p.from)&&ok(p.to)&&int(p.amt)).map(p=>({id:String(p.id),from:p.from,to:p.to,amt:int(p.amt),date:p.date,ts:n(p.ts)}));
    S.groups=S.groups.filter(x=>x.id!==String(g.id)).concat({id:String(g.id),name:String(g.name).slice(0,40),members:mem,bills,pays})}
-  for(const[k,v]of Object.entries(j.incomes||{}))if(/^\d{4}-\d{2}$/.test(k)&&v)S.incomes[k]={fixed:n(v.fixed),usd:n(v.usd),rate:n(v.rate),other:n(v.other),aside:n(v.aside)};
+  /* File bản cũ (j.incomes): tiền cố định và khoản để riêng trong file thay cho khoản đang chạy, để không bị cộng đôi. */
+  const v1=!Array.isArray(j.inc),got=v1?fromMonths(j.incomes):{list:j.inc,rate:n(j.rate)},mon=v=>/^\d{4}-\d{2}$/.test(v||'');
+  const inc=got.list.filter(x=>x?.id&&KN[x.kind]&&mon(x.from)&&n(x.amt)).map(x=>({id:String(x.id),kind:x.kind,from:x.from,amt:Math.round(n(x.amt)),...(x.kind==='usd'?{usd:n(x.usd),rate:n(x.rate)}:{}),...(loops(x)?{to:mon(x.to)?x.to:null}:{})}));
+  if(v1)for(const k of['fixed','aside']){const at=inc.filter(x=>x.kind===k).map(x=>x.from).sort()[0];if(!at)continue;S.inc=S.inc.filter(x=>x.kind!==k||x.from<at);S.inc.forEach(x=>{if(x.kind===k&&(!x.to||x.to>at))x.to=at})}
+  const im=new Map(S.inc.map(x=>[x.id,x]));inc.forEach(x=>im.set(x.id,x));S.inc=[...im.values()];if(got.rate)S.rate=got.rate;
   CATS.forEach(c=>{if(j.budgets&&c.k in j.budgets)S.budgets[c.k]=n(j.budgets[c.k])});
   S.profile=[...new Set([...S.profile,...(j.profile||[]).filter(t=>LABEL[t])])];
   (j.follow||[]).forEach(b=>{b=String(b).slice(0,40);if(b&&!isF(b))S.follow.push(b)});

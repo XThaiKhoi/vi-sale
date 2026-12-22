@@ -54,17 +54,19 @@
       <div id="gBody"></div>
     </div>
     <div data-s="inc" hidden>
+      <div class="card wallet incTop"><div class="sub">Thu nhập tháng <span id="incM"></span></div><div class="bal" id="incSum"></div><div class="mrow"><span id="incFix"></span></div></div>
       <form class="card" id="inc">
-        <h2 class="full">Thu nhập tháng <span id="incM"></span></h2>
-        <label class="full">Tiền nhận cố định (đ)<input id="fixed" inputmode="numeric" placeholder="0"></label>
-        <label>Tiền tự tay kiếm (USD)<input id="usd" inputmode="decimal" placeholder="0"></label>
-        <label>Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0"></label>
-        <label class="full">Thu nhập khác (đ)<input id="other" inputmode="numeric" placeholder="0"></label>
-        <label class="full">Khoản để riêng, không tính vào tiền tiêu (đ)<input id="aside" inputmode="numeric" placeholder="Ví dụ: tiền nhà"></label>
-        <div class="full earn"><span>Tổng để tiêu tháng này</span><b id="incSum"></b></div>
-        <button class="pri full" type="submit">Lưu thu nhập</button>
-        <p class="note full">Tiền nhận vào cuối tháng thì nhập cho tháng sau. Tiền cố định, tỷ giá và khoản để riêng được giữ lại cho các tháng tiếp theo.</p>
+        <h2 class="full" id="incT">Thêm thu nhập</h2>
+        <label class="full" data-k="fixed">Tiền cố định mỗi tháng (đ)<input id="fixed" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label data-k="usd">Tiền tự tay kiếm (USD)<input id="usd" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <label data-k="usd">Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label class="full" data-k="other">Thu nhập khác (đ)<input id="other" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label class="full" data-k="aside">Khoản để riêng mỗi tháng, không tính vào tiền tiêu (đ)<input id="aside" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <button class="pri full" type="submit" id="incB">Lưu thu nhập</button>
+        <button class="full" type="button" id="incX" hidden>Huỷ sửa</button>
+        <p class="note full" id="incN">Lưu xong, ô trở về 0 và tiền được cộng lên trên. Tiền nhận vào cuối tháng thì nhập cho tháng sau.</p>
       </form>
+      <div class="card"><h2>Đã ghi trong tháng</h2><ul class="tx" id="incL"></ul></div>
     </div>
   </section>
 

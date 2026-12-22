@@ -1,5 +1,5 @@
 // Tăng VERSION mỗi khi sửa index.html, style.css hoặc app.js. deals.json thì không cần.
-const VERSION='v2',SHELL='vi-sale-'+VERSION,DATA='vi-sale-data';
+const VERSION='v3',SHELL='vi-sale-'+VERSION,DATA='vi-sale-data';
 const FILES=['./','index.html','style.css','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',
  'fonts/plus-jakarta-sans-vietnamese-wght-normal.woff2','fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2','fonts/plus-jakarta-sans-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(Promise.all([
