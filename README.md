@@ -1,6 +1,44 @@
-# Ví & Sale
-Web app tĩnh, chạy offline sau lần mở đầu. Không có máy chủ, không gửi dữ liệu chi tiêu đi đâu.
-- `deals.json`: danh sách sale, sửa file này mỗi lần cập nhật (`updated`, `watch`, `events`, `deals`).
-  `need`: mỗi nhóm con cần khớp ít nhất một lựa chọn trong Cá nhân hoá. `end: null` nghĩa là nguồn không ghi hạn.
-- Sửa `index.html`, `style.css`, `app.js` thì tăng `VERSION` trong `sw.js`.
-- Không đưa thu nhập, ngân sách hay file sao lưu của ai vào thư mục này.
+<p align="center"><img src="icons/icon-192.png" width="96" alt="Ví &amp; Sale icon"></p>
+
+<h1 align="center">Ví &amp; Sale</h1>
+
+<p align="center"><em>Spend with intention. Buy at the right moment.</em></p>
+
+Ví & Sale is an offline-first companion for mindful spending and well-timed deals, made for everyday life in Ho Chi Minh City. It lives on the home screen, opens full screen, and keeps working when the connection doesn't.
+
+## The experience
+
+- **Spending.** Record an expense in seconds, then see what remains for the month, where it went, and how each budget is holding.
+- **Deals.** A curated list of fashion, beauty, tech, dining, travel and cinema offers, each with its source and, where published, its expiry date.
+- **Search.** Look through saved deals offline, or hand the question to Claude with a single tap.
+- **Personalisation.** Choose your banks, cards, wallets and apps. The offers you can actually use are marked for you.
+
+The interface is in Vietnamese.
+
+## Private by design
+
+There is no account, no server and no tracking. Expenses, income and preferences stay on your device. Backups are files that you export and keep yourself.
+
+## Install on iPhone
+
+1. Open the app's link in Safari.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open it once from the Home Screen while online. After that, it works offline.
+
+Begin entering data only after installing, and export a backup before removing the app or changing phones.
+
+## Under the hood
+
+Plain HTML, CSS and JavaScript, with no build step and no dependencies.
+
+| File | Role |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app itself |
+| `deals.json` | The deal list, sale calendar and followed brands |
+| `sw.js` | Offline cache. Raise `VERSION` whenever the app files change |
+
+In `deals.json`, every group in `need` must match at least one of the reader's choices, and `"end": null` means the source gives no expiry date. Never commit personal finances or backup files to this repository.
+
+---
+
+<sub>Offers belong to their respective brands and may end early. Please confirm the terms before paying. Typeface: Plus Jakarta Sans, under the SIL Open Font License.</sub>
