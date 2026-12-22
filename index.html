@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script src="gate.js"></script>
 </head>
 <body data-view="spend" data-seg="home">
 <div class="banner" id="banner" hidden><span id="bannerT"></span><button id="bannerB" type="button"></button></div>
@@ -31,19 +32,21 @@
     </div>
     <div data-s="home">
       <div class="card wallet">
-        <div class="sub">Còn lại để tiêu tháng này</div>
-        <div class="bal" id="left"></div>
+        <div class="hero"><div class="sub">Còn lại để tiêu tháng này</div><div class="bal" id="left"></div><div class="scene" data-sc="big" aria-hidden="true"></div></div>
         <div><div class="meter"><i id="meter"></i></div><div class="mrow"><span id="pct"></span><span id="sDay"></span></div></div>
         <div class="pills"><div class="pill"><span>Đã tiêu</span><b id="sSpent"></b></div><div class="pill"><span>Thu nhập</span><b id="sInc"></b></div><div class="pill"><span>Để riêng</span><b id="sFix"></b></div></div>
       </div>
+      <div class="card" id="fresh" hidden><h2>Bạn có dữ liệu ở app cũ?</h2><p class="note">Nhập file sao lưu để mang mọi khoản sang đây. Nếu mới dùng lần đầu, bạn bấm nút + để ghi khoản chi đầu tiên.</p><div class="btns"><button type="button" class="pri" id="freshB">Nhập file sao lưu</button></div></div>
       <div class="card" id="wCard"><div class="sub">Tổng tiền trong các ví</div><div class="net" id="wSum"></div><ul class="ws" id="wList"></ul><div class="btns"><button type="button" id="wAdd">+ Thêm ví</button><button type="button" id="wMove">Chuyển tiền</button></div></div>
-      <div class="card"><h2 id="pieT"></h2><div class="pie"><div class="donut" id="donut"><span id="donutC"></span></div><ul class="leg" id="leg"></ul></div></div>
+      <div class="card"><h2 id="pieT"></h2><ul id="art" class="art"></ul><div class="pie"><div class="donut" id="donut"><span id="donutC"></span></div><ul class="leg" id="leg"></ul></div></div>
       <div class="card"><div class="head"><h2>Ngân sách theo mục</h2><button id="editB" type="button">Sửa</button></div><div id="cats"></div></div>
     </div>
     <div data-s="tx" hidden>
+      <div class="strip"><div class="scene" data-sc="low" aria-hidden="true"></div></div>
       <div class="card"><input id="txq" type="search" placeholder="Tìm khoản chi" aria-label="Tìm khoản chi"><ul class="tx" id="rows"></ul></div>
     </div>
     <div data-s="split" hidden>
+      <div class="strip"><div class="scene" data-sc="low" aria-hidden="true"></div></div>
       <div class="chips" id="gTabs" role="group" aria-label="Nhóm"></div>
       <form class="card" id="gNew" hidden>
         <h2 class="full">Nhóm mới</h2>
@@ -55,7 +58,7 @@
       <div id="gBody"></div>
     </div>
     <div data-s="inc" hidden>
-      <div class="card wallet incTop"><div class="sub">Thu nhập tháng <span id="incM"></span></div><div class="bal" id="incSum"></div><div class="mrow"><span id="incFix"></span></div></div>
+      <div class="card wallet incTop"><div class="hero low"><div class="sub">Thu nhập tháng <span id="incM"></span></div><div class="bal" id="incSum"></div><div class="mrow"><span id="incFix"></span></div><div class="scene" data-sc="low" aria-hidden="true"></div></div></div>
       <form class="card" id="inc">
         <h2 class="full" id="incT">Thêm thu nhập</h2>
         <label class="full" data-k="fixed">Tiền cố định mỗi tháng (đ)<input id="fixed" inputmode="numeric" placeholder="0" autocomplete="off"></label>
@@ -74,6 +77,7 @@
 
   <section data-v="sale" hidden>
     <div class="top"><h1>Săn sale</h1><span class="sub" id="upd"></span></div>
+    <div class="strip"><div class="scene" data-sc="low" aria-hidden="true"></div></div>
     <div class="evs" id="evs" tabindex="0" aria-label="Lịch ngày sale"></div>
     <div class="chips" id="saleCats" role="group" aria-label="Loại ưu đãi"></div>
     <label class="sw"><input type="checkbox" id="onlyMine"><i></i><span>Chỉ hiện ưu đãi tôi dùng được</span></label>
@@ -83,12 +87,25 @@
 
   <section data-v="find" hidden>
     <div class="top"><h1>Tìm kiếm</h1></div>
+    <div class="strip"><div class="scene" data-sc="low" aria-hidden="true"></div></div>
     <form id="ff" role="search"><input id="q" type="search" placeholder="Tên brand, shop hoặc món cần mua" aria-label="Tìm brand hoặc shop" autocomplete="off" enterkeyhint="search"></form>
     <div id="found"></div>
   </section>
 
   <section data-v="me" hidden>
     <div class="top"><h1>Cá nhân hoá</h1></div>
+    <div class="strip"><div class="scene" data-sc="low" aria-hidden="true"></div></div>
+    <div class="card"><h2>Giao diện</h2><div class="skins" id="skins" role="group" aria-label="Giao diện"></div>
+      <details id="mvIcon"><summary>Đổi icon ngoài màn hình chính</summary>
+        <p class="note">iPhone không cho đổi icon của app đã cài, nên bạn cài thêm một app với icon mới rồi chuyển dữ liệu sang. App cũ vẫn giữ nguyên cho đến khi bạn tự xoá.</p>
+        <ol class="steps">
+          <li>Bấm Xuất file sao lưu và lưu vào Tệp.<div class="btns"><button type="button" class="pri" id="mvExp">Xuất file sao lưu</button></div></li>
+          <li>Chép link, dán vào Safari, chọn icon rồi làm theo hướng dẫn.<div class="btns"><button type="button" id="mvLink">Chép link</button></div></li>
+          <li>Mở app mới, bấm Nhập file sao lưu và chọn file vừa lưu.</li>
+          <li>So lại với app này: <b id="mvSum"></b>. Khớp rồi mới xoá app cũ.</li>
+        </ol>
+      </details>
+    </div>
     <p class="note">Chọn những gì bạn đang dùng, app sẽ đánh dấu ưu đãi “Bạn dùng được”. Lựa chọn chỉ lưu trên máy này.</p>
     <div id="prof"></div>
     <div class="card"><h2>Brand theo dõi</h2><div class="chips wrap" id="folls"></div>
@@ -110,7 +127,7 @@
   <div class="grab"></div>
   <div class="head"><h2 id="shT">Thêm khoản chi</h2><button id="shX" type="button">Đóng</button></div>
   <form id="f">
-    <label class="full amt">Số tiền<input id="amt" inputmode="numeric" placeholder="0đ" autocomplete="off" required></label>
+    <label class="full amt">Số tiền<input id="amt" inputmode="numeric" placeholder="0đ" autocomplete="off" required><span class="scene" data-sc="low" aria-hidden="true"></span></label>
     <div class="full chips" id="quick"></div>
     <label class="full">Tiêu gì<input id="note" maxlength="80" placeholder="Ví dụ: cơm tấm trưa" autocomplete="off" required></label>
     <div class="full" id="fW" hidden><p class="lb">Trừ vào ví</p><div class="chips" role="group" aria-label="Trừ vào ví"></div></div>
@@ -166,6 +183,7 @@
   <button data-go="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Tìm kiếm</button>
   <button data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Cá nhân hoá</button>
 </nav>
+<script src="skins.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
