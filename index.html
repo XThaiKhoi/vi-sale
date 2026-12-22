@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ví & Sale</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="description" content="Ghi chi tiêu và săn sale, chạy được khi mất mạng. Dữ liệu chi tiêu chỉ nằm trên máy bạn.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ví & Sale">
+<meta name="theme-color" content="#fff1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12131c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="spend">
+<div class="banner" id="banner" hidden><span id="bannerT"></span><button id="bannerB" type="button"></button></div>
+<main>
+  <section data-v="spend">
+    <div class="top">
+      <h1>Chi tiêu</h1>
+      <div class="per"><button class="ic" id="prev" aria-label="Tháng trước">‹</button><strong id="perLabel"></strong><button class="ic" id="next" aria-label="Tháng sau">›</button></div>
+    </div>
+    <div class="seg" id="seg" role="group" aria-label="Xem phần">
+      <button data-s="home" aria-pressed="true">Tổng quan</button><button data-s="tx" aria-pressed="false">Giao dịch</button><button data-s="inc" aria-pressed="false">Thu nhập</button>
+    </div>
+    <div data-s="home">
+      <div class="card wallet">
+        <div class="sub">Còn lại để tiêu tháng này</div>
+        <div class="bal" id="left"></div>
+        <div><div class="meter"><i id="meter"></i></div><div class="mrow"><span id="pct"></span><span id="sDay"></span></div></div>
+        <div class="pills"><div class="pill"><span>Đã tiêu</span><b id="sSpent"></b></div><div class="pill"><span>Thu nhập</span><b id="sInc"></b></div><div class="pill"><span>Để riêng</span><b id="sFix"></b></div></div>
+      </div>
+      <div class="card"><h2 id="pieT"></h2><div class="pie"><div class="donut" id="donut"><span id="donutC"></span></div><ul class="leg" id="leg"></ul></div></div>
+      <div class="card"><div class="head"><h2>Ngân sách theo mục</h2><button id="editB" type="button">Sửa</button></div><div id="cats"></div></div>
+    </div>
+    <div data-s="tx" hidden>
+      <div class="card"><input id="txq" type="search" placeholder="Tìm khoản chi" aria-label="Tìm khoản chi"><ul class="tx" id="rows"></ul></div>
+    </div>
+    <div data-s="inc" hidden>
+      <form class="card" id="inc">
+        <h2 class="full">Thu nhập tháng <span id="incM"></span></h2>
+        <label class="full">Tiền nhận cố định (đ)<input id="fixed" inputmode="numeric" placeholder="0"></label>
+        <label>Tiền tự tay kiếm (USD)<input id="usd" inputmode="decimal" placeholder="0"></label>
+        <label>Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0"></label>
+        <label class="full">Thu nhập khác (đ)<input id="other" inputmode="numeric" placeholder="0"></label>
+        <label class="full">Khoản để riêng, không tính vào tiền tiêu (đ)<input id="aside" inputmode="numeric" placeholder="Ví dụ: tiền nhà"></label>
+        <div class="full earn"><span>Tổng để tiêu tháng này</span><b id="incSum"></b></div>
+        <button class="pri full" type="submit">Lưu thu nhập</button>
+        <p class="note full">Tiền nhận vào cuối tháng thì nhập cho tháng sau. Tiền cố định, tỷ giá và khoản để riêng được giữ lại cho các tháng tiếp theo.</p>
+      </form>
+    </div>
+  </section>
+
+  <section data-v="sale" hidden>
+    <div class="top"><h1>Săn sale</h1><span class="sub" id="upd"></span></div>
+    <div class="evs" id="evs" tabindex="0" aria-label="Lịch ngày sale"></div>
+    <div class="chips" id="saleCats" role="group" aria-label="Loại ưu đãi"></div>
+    <label class="sw"><input type="checkbox" id="onlyMine"><i></i><span>Chỉ hiện ưu đãi tôi dùng được</span></label>
+    <p class="note" id="saleCount"></p>
+    <div class="deals" id="deals"></div>
+  </section>
+
+  <section data-v="find" hidden>
+    <div class="top"><h1>Tìm kiếm</h1></div>
+    <form id="ff" role="search"><input id="q" type="search" placeholder="Tên brand, shop hoặc món cần mua" aria-label="Tìm brand hoặc shop" autocomplete="off" enterkeyhint="search"></form>
+    <div id="found"></div>
+  </section>
+
+  <section data-v="me" hidden>
+    <div class="top"><h1>Cá nhân hoá</h1></div>
+    <p class="note">Chọn những gì bạn đang dùng, app sẽ đánh dấu ưu đãi “Bạn dùng được”. Lựa chọn chỉ lưu trên máy này.</p>
+    <div id="prof"></div>
+    <div class="card"><h2>Brand theo dõi</h2><div class="chips wrap" id="folls"></div>
+      <form id="addF" class="inline"><input id="newF" placeholder="Thêm brand hoặc shop" aria-label="Thêm brand hoặc shop" maxlength="40" autocomplete="off"><button class="pri">Thêm</button></form>
+      <div id="sendF"></div>
+    </div>
+    <div class="card"><h2>Dữ liệu trên máy</h2>
+      <p class="note" id="bk"></p>
+      <div class="btns"><button id="exp" type="button" class="pri">Xuất file sao lưu</button><button id="csv" type="button">Xuất Excel (CSV)</button><button id="imp" type="button">Nhập file</button></div>
+      <input type="file" id="impF" accept=".json,application/json" hidden>
+      <p class="note">Xoá app khỏi màn hình chính là mất dữ liệu. Nhớ xuất file sao lưu trước khi xoá app hoặc đổi máy.</p>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="card sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="shT">Thêm khoản chi</h2><button id="shX" type="button">Đóng</button></div>
+  <form id="f">
+    <label class="full amt">Số tiền<input id="amt" inputmode="numeric" placeholder="0đ" autocomplete="off" required></label>
+    <div class="full chips" id="quick"></div>
+    <label class="full">Tiêu gì<input id="note" maxlength="80" placeholder="Ví dụ: cơm tấm trưa" autocomplete="off" required></label>
+    <div class="full chips" id="catChips" role="group" aria-label="Danh mục"></div>
+    <label>Trả bằng<select id="method"></select></label>
+    <label>Ngày<input id="date" type="date" required></label>
+    <button class="pri full" type="submit">Lưu khoản chi</button>
+  </form>
+</div>
+<button class="fab" id="fab" aria-label="Thêm khoản chi">+</button>
+<div class="toast" id="toast" role="status"><span></span><button type="button" hidden>Hoàn tác</button></div>
+<nav id="nav">
+  <button data-go="spend"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/></svg>Chi tiêu</button>
+  <button data-go="sale"><svg viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01"/></svg>Săn sale</button>
+  <button data-go="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Tìm kiếm</button>
+  <button data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Cá nhân hoá</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
