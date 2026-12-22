@@ -9,6 +9,7 @@ Ví & Sale is an offline-first companion for mindful spending and well-timed dea
 ## The experience
 
 - **Spending.** Record an expense in seconds, then see what remains for the month, where it went, and how each budget is holding.
+- **Wallets.** Keep one wallet or several, see the combined total, and choose where each expense comes from.
 - **Shared bills.** Split a dinner or a trip evenly or by exact amounts, see who owes whom in the fewest transfers, and record only your own share in your spending.
 - **Deals.** A curated list of fashion, beauty, tech, dining, travel and cinema offers, each with its source and, where published, its expiry date.
 - **Search.** Look through saved deals offline, or carry the same question to Claude, Google or a marketplace with a single tap.
@@ -36,7 +37,7 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | --- | --- |
 | `index.html`, `style.css`, `app.js` | The app itself |
 | `deals.json` | The deal list, sale calendar and followed brands |
-| `sw.js` | Offline cache. Raise `VERSION` whenever the app files change |
+| `sw.js` | Offline cache. Raise `VERSION` (and `APP` in `app.js`) whenever the app files change; open apps update themselves |
 
 In `deals.json`, every group in `need` must match at least one of the reader's choices, and `"end": null` means the source gives no expiry date. Never commit personal finances or backup files to this repository.
 

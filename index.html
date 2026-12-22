@@ -36,6 +36,7 @@
         <div><div class="meter"><i id="meter"></i></div><div class="mrow"><span id="pct"></span><span id="sDay"></span></div></div>
         <div class="pills"><div class="pill"><span>Đã tiêu</span><b id="sSpent"></b></div><div class="pill"><span>Thu nhập</span><b id="sInc"></b></div><div class="pill"><span>Để riêng</span><b id="sFix"></b></div></div>
       </div>
+      <div class="card" id="wCard"><div class="sub">Tổng tiền trong các ví</div><div class="net" id="wSum"></div><ul class="ws" id="wList"></ul><div class="btns"><button type="button" id="wAdd">+ Thêm ví</button><button type="button" id="wMove">Chuyển tiền</button></div></div>
       <div class="card"><h2 id="pieT"></h2><div class="pie"><div class="donut" id="donut"><span id="donutC"></span></div><ul class="leg" id="leg"></ul></div></div>
       <div class="card"><div class="head"><h2>Ngân sách theo mục</h2><button id="editB" type="button">Sửa</button></div><div id="cats"></div></div>
     </div>
@@ -62,6 +63,7 @@
         <label data-k="usd">Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0" autocomplete="off"></label>
         <label class="full" data-k="other">Thu nhập khác (đ)<input id="other" inputmode="numeric" placeholder="0" autocomplete="off"></label>
         <label class="full" data-k="aside">Khoản để riêng mỗi tháng, không tính vào tiền tiêu (đ)<input id="aside" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <div class="full" id="iW" hidden><p class="lb">Cho vào ví</p><div class="chips" role="group" aria-label="Cho vào ví"></div></div>
         <button class="pri full" type="submit" id="incB">Lưu thu nhập</button>
         <button class="full" type="button" id="incX" hidden>Huỷ sửa</button>
         <p class="note full" id="incN">Lưu xong, ô trở về 0 và tiền được cộng lên trên. Tiền nhận vào cuối tháng thì nhập cho tháng sau.</p>
@@ -99,6 +101,7 @@
       <input type="file" id="impF" accept=".json,application/json" hidden>
       <p class="note">Xoá app khỏi màn hình chính là mất dữ liệu. Nhớ xuất file sao lưu trước khi xoá app hoặc đổi máy.</p>
     </div>
+    <div class="card"><h2>Bản cập nhật</h2><p class="note" id="ver"></p><div class="btns"><button id="verB" type="button">Kiểm tra bản mới</button></div></div>
   </section>
 </main>
 
@@ -110,6 +113,7 @@
     <label class="full amt">Số tiền<input id="amt" inputmode="numeric" placeholder="0đ" autocomplete="off" required></label>
     <div class="full chips" id="quick"></div>
     <label class="full">Tiêu gì<input id="note" maxlength="80" placeholder="Ví dụ: cơm tấm trưa" autocomplete="off" required></label>
+    <div class="full" id="fW" hidden><p class="lb">Trừ vào ví</p><div class="chips" role="group" aria-label="Trừ vào ví"></div></div>
     <div class="full chips" id="catChips" role="group" aria-label="Danh mục"></div>
     <label>Trả bằng<select id="method"></select></label>
     <label>Ngày<input id="date" type="date" required></label>
@@ -128,7 +132,30 @@
     <div class="full" id="bWho"></div>
     <label class="sw full"><input type="checkbox" id="bMine"><i></i><span>Ghi phần của tôi vào sổ chi tiêu</span></label>
     <label class="full" id="bCatL">Ghi vào mục<select id="bCat"></select></label>
+    <div class="full" id="bW" hidden><p class="lb">Trừ phần của tôi vào ví</p><div class="chips" role="group" aria-label="Trừ phần của tôi vào ví"></div></div>
     <button class="pri full" type="submit">Lưu khoản chung</button>
+  </form>
+</div>
+<div class="card sheet" id="wSheet" role="dialog" aria-modal="true" aria-labelledby="wT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="wT"></h2><button class="shut" type="button">Đóng</button></div>
+  <form id="wF">
+    <label class="full">Tên ví<input id="wName" maxlength="24" placeholder="Ví dụ: Tiền mặt" autocomplete="off" required></label>
+    <label class="full amt">Đang có bao nhiêu<input id="wAmt" inputmode="numeric" placeholder="0đ" autocomplete="off"></label>
+    <p class="note full" id="wN"></p>
+    <button class="pri full" type="submit">Lưu ví</button>
+    <button class="full" type="button" id="wDel">Xoá ví</button>
+  </form>
+</div>
+<div class="card sheet" id="mSheet" role="dialog" aria-modal="true" aria-labelledby="mT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="mT">Chuyển tiền giữa các ví</h2><button class="shut" type="button">Đóng</button></div>
+  <form id="mF">
+    <label class="full amt">Số tiền<input id="mAmt" inputmode="numeric" placeholder="0đ" autocomplete="off" required></label>
+    <label>Từ ví<select id="mFrom"></select></label>
+    <label>Sang ví<select id="mTo"></select></label>
+    <p class="note full">Chuyển giữa các ví không tính là chi tiêu.</p>
+    <button class="pri full" type="submit">Chuyển</button>
   </form>
 </div>
 <button class="fab" id="fab" aria-label="Thêm khoản chi">+</button>

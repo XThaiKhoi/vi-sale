@@ -1,12 +1,13 @@
-// Tăng VERSION mỗi khi sửa index.html, style.css hoặc app.js. deals.json thì không cần.
-const VERSION='v3',SHELL='vi-sale-'+VERSION,DATA='vi-sale-data';
+// Tăng VERSION mỗi khi sửa index.html, style.css hoặc app.js, và sửa APP trong app.js cho giống. deals.json thì không cần.
+const VERSION='v4',SHELL='vi-sale-'+VERSION,DATA='vi-sale-data';
 const FILES=['./','index.html','style.css','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',
  'fonts/plus-jakarta-sans-vietnamese-wght-normal.woff2','fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2','fonts/plus-jakarta-sans-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(Promise.all([
  caches.open(SHELL).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))),
- caches.open(DATA).then(c=>c.add(new Request('deals.json',{cache:'reload'}))).catch(()=>{})])));
+ caches.open(DATA).then(c=>c.add(new Request('deals.json',{cache:'reload'}))).catch(()=>{})]).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('vi-sale-')&&k!==SHELL&&k!==DATA).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('message',e=>{if(e.data==='update')self.skipWaiting()});
+// Trang bản v1 đến v3 gửi 'update' khi bấm Tải lại rồi chờ đổi worker. Worker này đã chạy sẵn, nên tự tải lại trang đó.
+self.addEventListener('message',e=>{if(e.data==='update')e.waitUntil(self.clients.claim().then(()=>e.source.navigate(e.source.url)).catch(()=>{}))});
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET'||u.origin!==location.origin)return;

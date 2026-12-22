@@ -101,4 +101,7 @@ nav [aria-current]{color:var(--bad);background:light-dark(#ff5b4a17,#ff5b4a26)}
 .pop{animation:pop .7s ease-out}@keyframes pop{30%{transform:scale(1.06)}}.bal,.pill b,.net{transform-origin:left center}
 .drain{color:var(--ok)!important}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.lb{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--mute)}
+.ws{margin-top:10px}.ws button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border-radius:0;border-top:1px solid var(--line);padding:10px 0;min-height:52px;text-align:left}.ws span{overflow-wrap:anywhere;font-weight:600}.ws b{white-space:nowrap;font-weight:800}
+.wchip small{font-size:13px;font-weight:500;opacity:.8}#iW .chips{margin:0 -18px;padding:3px 18px}
 .mem{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:99px;background:var(--soft);font-weight:600;font-size:15px}
