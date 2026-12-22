@@ -25,7 +25,7 @@ const WD=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Th�
 
 /* ---------- Dữ liệu trên máy ---------- */
 const LS='visale-data-v1',LD='visale-deals-v1';
-const blank=()=>({expenses:[],groups:[],inc:null,rate:0,wallets:[{id:'chinh',name:'Ví chính',open:0}],moves:[],lastW:'chinh',budgets:{},profile:[],follow:[],sent:[],onlyMine:false,skin:null,lastBackup:null,changes:0});
+const blank=()=>({expenses:[],groups:[],inc:null,rate:0,wallets:[{id:'chinh',name:'Ví chính',open:0}],moves:[],lastW:'chinh',budgets:{},profile:[],follow:[],sent:[],onlyMine:false,skin:null,noFresh:false,lastBackup:null,changes:0});
 let S=blank(),storeOK=true,toastT,undoFn;
 let broken=false;
 /* Dữ liệu hỏng thì cất nguyên bản sang khoá khác rồi mới dùng sổ trống, để không bao giờ ghi đè mất. */
@@ -98,7 +98,7 @@ const incIn=m=>S.inc.filter(x=>loops(x)?x.from<=m&&(!x.to||m<x.to):x.from===m);
 function incomeOf(m){const l=incIn(m),add=f=>l.filter(f).reduce((s,x)=>s+x.amt,0);return{total:add(x=>x.kind!=='aside'),aside:add(x=>x.kind==='aside')}}
 
 /* Phải giống VERSION trong sw.js. */
-const APP='v5';
+const APP='v6';
 
 /* ---------- Ví ---------- */
 /* Khoản không có w (dữ liệu trước khi có nhiều ví) thuộc ví chính. Số dư = open + thu nhập đến tháng này - chi tiêu đến hôm nay ± chuyển ví. Khoản ghi trước cho ngày sau thì đến ngày đó mới trừ. */
@@ -135,7 +135,7 @@ function drawSpend(){
  const spent=list.reduce((s,e)=>s+e.amt,0),left=income-spent,p=income?spent/income*100:0;
  setNum('left',left);$('left').classList.toggle('neg',left<0);
  $('meter').style.width=Math.min(100,p)+'%';grow($('meter'),'meter',Math.min(100,p));$('pct').textContent=income?`Đã dùng ${Math.round(p)}%`:'Nhập thu nhập ở phần Thu nhập';
- setNum('sSpent',spent);setNum('sInc',income);setNum('sFix',inc.aside);setNum('incSum',income);$('incFix').textContent=inc.aside?`Để riêng ${fmt(inc.aside)}`:'';drawWallets();$('fresh').hidden=!!(S.expenses.length||S.inc.length||S.groups.length||S.moves.length||many());
+ setNum('sSpent',spent);setNum('sInc',income);setNum('sFix',inc.aside);setNum('incSum',income);$('incFix').textContent=inc.aside?`Để riêng ${fmt(inc.aside)}`:'';drawWallets();if(S.expenses.length||S.inc.length||S.groups.length||S.moves.length||many()||S.wallets[0].open)S.noFresh=true;$('fresh').hidden=S.noFresh;
  const last=new Date(y,m,0).getDate(),days=cur===monthOf(today())?last-new Date().getDate()+1:0;
  $('sDay').textContent=days&&income?`${fmt(Math.max(0,left)/days)}/ngày · còn ${days} ngày`:'';
  const seg=document.body.dataset.seg;if(seg==='inc'){drawInc();wChips('iW')}if(seg==='tx')drawTx(list);if(seg==='home')drawHome(list,spent)}
@@ -446,6 +446,7 @@ $('mvExp').onclick=$('exp').onclick=async()=>{const{expenses,groups,inc,rate,wal
  if(await give(`vi-sale-${today()}.json`,'application/json',JSON.stringify({app:'vi-sale',version:3,exported:today(),expenses,groups,inc,rate,wallets,moves,budgets,profile,follow,sent,onlyMine,skin},null,1))){S.lastBackup=today();S.changes=0;save();drawMe()}};
 $('csv').onclick=()=>{const c=v=>{v=String(v);if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
  give(`chi-tieu-${today()}.csv`,'text/csv','\ufeff'+[['Ngày','Tiêu gì','Danh mục','Trả bằng','Ví','Số tiền'].map(c).join(),...[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[c(e.date),c(e.note),c(catOf(e.cat).n),c(e.method),c(wname(wid(e))),e.amt].join())].join('\r\n'))};
+$('freshX').onclick=async()=>{S.noFresh=true;save();await fold($('fresh'));$('fresh').hidden=true;$('fresh').inert=false;$('fresh').getAnimations().forEach(a=>a.cancel());toast('Đã ẩn. Khi cần, bạn vào Cá nhân hoá rồi bấm Nhập file.')};
 $('imp').onclick=$('freshB').onclick=()=>$('impF').click();
 $('mvLink').onclick=()=>copy(new URL('./',location.href).href.split('?')[0],'Đã chép link. Mở Safari rồi dán vào nhé.');
 $('impF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
