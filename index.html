@@ -18,7 +18,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-view="spend">
+<body data-view="spend" data-seg="home">
 <div class="banner" id="banner" hidden><span id="bannerT"></span><button id="bannerB" type="button"></button></div>
 <main>
   <section data-v="spend">
@@ -27,7 +27,7 @@
       <div class="per"><button class="ic" id="prev" aria-label="Tháng trước">‹</button><strong id="perLabel"></strong><button class="ic" id="next" aria-label="Tháng sau">›</button></div>
     </div>
     <div class="seg" id="seg" role="group" aria-label="Xem phần">
-      <button data-s="home" aria-pressed="true">Tổng quan</button><button data-s="tx" aria-pressed="false">Giao dịch</button><button data-s="inc" aria-pressed="false">Thu nhập</button>
+      <button data-s="home" aria-pressed="true">Tổng quan</button><button data-s="tx" aria-pressed="false">Giao dịch</button><button data-s="split" aria-pressed="false">Chia tiền</button><button data-s="inc" aria-pressed="false">Thu nhập</button>
     </div>
     <div data-s="home">
       <div class="card wallet">
@@ -41,6 +41,17 @@
     </div>
     <div data-s="tx" hidden>
       <div class="card"><input id="txq" type="search" placeholder="Tìm khoản chi" aria-label="Tìm khoản chi"><ul class="tx" id="rows"></ul></div>
+    </div>
+    <div data-s="split" hidden>
+      <div class="chips" id="gTabs" role="group" aria-label="Nhóm"></div>
+      <form class="card" id="gNew" hidden>
+        <h2 class="full">Nhóm mới</h2>
+        <label class="full">Tên nhóm<input id="gName" maxlength="40" placeholder="Ví dụ: Đi Đà Lạt" autocomplete="off" required></label>
+        <label class="full">Thành viên khác, cách nhau bằng dấu phẩy<input id="gMem" maxlength="300" placeholder="An, Bình, Chi" autocomplete="off" required></label>
+        <button class="pri full" type="submit">Tạo nhóm</button>
+        <p class="note full">App tự thêm bạn vào nhóm. Danh sách chỉ nằm trên máy này, bạn bè không cần cài app.</p>
+      </form>
+      <div id="gBody"></div>
     </div>
     <div data-s="inc" hidden>
       <form class="card" id="inc">
@@ -101,6 +112,21 @@
     <label>Trả bằng<select id="method"></select></label>
     <label>Ngày<input id="date" type="date" required></label>
     <button class="pri full" type="submit">Lưu khoản chi</button>
+  </form>
+</div>
+<div class="card sheet" id="bSheet" role="dialog" aria-modal="true" aria-labelledby="bT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="bT">Khoản chung</h2><button id="bX" type="button">Đóng</button></div>
+  <form id="bF">
+    <label class="full amt">Tổng tiền<input id="bAmt" inputmode="numeric" placeholder="0đ" autocomplete="off" required></label>
+    <label class="full">Khoản gì<input id="bNote" maxlength="80" placeholder="Ví dụ: lẩu tối" autocomplete="off" required></label>
+    <label>Ai trả trước<select id="bPayer"></select></label>
+    <label>Ngày<input id="bDate" type="date" required></label>
+    <div class="full seg two" id="bMode" role="group" aria-label="Cách chia"><button type="button" data-m="eq">Chia đều</button><button type="button" data-m="amt">Nhập từng người</button></div>
+    <div class="full" id="bWho"></div>
+    <label class="sw full"><input type="checkbox" id="bMine"><i></i><span>Ghi phần của tôi vào sổ chi tiêu</span></label>
+    <label class="full" id="bCatL">Ghi vào mục<select id="bCat"></select></label>
+    <button class="pri full" type="submit">Lưu khoản chung</button>
   </form>
 </div>
 <button class="fab" id="fab" aria-label="Thêm khoản chi">+</button>

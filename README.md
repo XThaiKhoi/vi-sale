@@ -9,8 +9,9 @@ Ví & Sale is an offline-first companion for mindful spending and well-timed dea
 ## The experience
 
 - **Spending.** Record an expense in seconds, then see what remains for the month, where it went, and how each budget is holding.
+- **Shared bills.** Split a dinner or a trip evenly or by exact amounts, see who owes whom in the fewest transfers, and record only your own share in your spending.
 - **Deals.** A curated list of fashion, beauty, tech, dining, travel and cinema offers, each with its source and, where published, its expiry date.
-- **Search.** Look through saved deals offline, or hand the question to Claude with a single tap.
+- **Search.** Look through saved deals offline, or carry the same question to Claude, Google or a marketplace with a single tap.
 - **Personalisation.** Choose your banks, cards, wallets and apps. The offers you can actually use are marked for you.
 
 The interface is in Vietnamese.
