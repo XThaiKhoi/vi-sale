@@ -9,7 +9,9 @@ Ví & Sale is an offline-first companion for mindful spending and well-timed dea
 ## The experience
 
 - **Spending.** Record an expense in seconds, then see what remains for the month, where it went, and how each budget is holding.
-- **Wallets.** Keep one wallet or several, see the combined total, and choose where each expense comes from.
+- **Wallets.** Open to everything you have today, then see the share held by each wallet and fund.
+- **Funds.** Name a fund after the thing you want and move money into it from any wallet. Add a price and a date to see how much to set aside each week, with upcoming sale days and matching offers.
+- **Income.** Record each source on its own. An entry counts for one month unless you choose to repeat it, and any month can be corrected without touching the others.
 - **Shared bills.** Split a dinner or a trip evenly or by exact amounts, see who owes whom in the fewest transfers, and record only your own share in your spending.
 - **Deals.** A curated list of fashion, beauty, tech, dining, travel and cinema offers, each with its source and, where published, its expiry date.
 - **Search.** Look through saved deals offline, or carry the same question to Claude, Google or a marketplace with a single tap.
@@ -21,7 +23,9 @@ The interface is in Vietnamese.
 
 ## Private by design
 
-There is no account, no server and no tracking. Expenses, income and preferences stay on your device. Backups are files that you export and keep yourself.
+There is no account, no server and no tracking. Expenses, income and preferences stay on your device. Backups are files that you export and keep yourself, with a gentle reminder once a week.
+
+Updates replace the app, never your data. Before a new version first runs, and once a day after that, the app sets aside a copy on the device, ready to restore under **Cá nhân hoá**. Removing the app from the Home Screen removes those copies too, so keep an exported backup.
 
 ## Install
 
@@ -39,8 +43,9 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `skins.js` | Illustrations and category colours for the looks; their palettes are in `style.css` |
 | `gate.js` | Applies the chosen look before first paint, and sends browsers to the install page |
 | `cai-*.html`, `cai.js`, `cai.css`, `cai-*.webmanifest` | Install pages, one for each icon |
+| `kho.js` | Automatic safety copies in IndexedDB |
 | `deals.json` | The deal list, sale calendar and followed brands |
-| `sw.js` | Offline cache. Raise `VERSION` (and `APP` in `app.js`) whenever the app files change; open apps update themselves |
+| `sw.js` | Offline cache. Raise `VERSION`, `APP` in `app.js` and `data-ban` in `index.html` together whenever the app files change; open apps update themselves |
 
 In `deals.json`, every group in `need` must match at least one of the reader's choices, and `"end": null` means the source gives no expiry date. Never commit personal finances or backup files to this repository.
 

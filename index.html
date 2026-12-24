@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-ban="v7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -31,13 +31,14 @@
       <button data-s="home" aria-pressed="true">Tổng quan</button><button data-s="tx" aria-pressed="false">Giao dịch</button><button data-s="split" aria-pressed="false">Chia tiền</button><button data-s="inc" aria-pressed="false">Thu nhập</button>
     </div>
     <div data-s="home">
-      <div class="card wallet">
-        <div class="hero"><div class="sub">Còn lại để tiêu tháng này</div><div class="bal" id="left"></div><div class="scene" data-sc="big" aria-hidden="true"></div></div>
-        <div><div class="meter"><i id="meter"></i></div><div class="mrow"><span id="pct"></span><span id="sDay"></span></div></div>
-        <div class="pills"><div class="pill"><span>Đã tiêu</span><b id="sSpent"></b></div><div class="pill"><span>Thu nhập</span><b id="sInc"></b></div><div class="pill"><span>Để riêng</span><b id="sFix"></b></div></div>
-      </div>
+      <div class="card wallet"><div class="hero"><div class="sub">Tổng tiền hiện có</div><div class="bal" id="all"></div><div class="scene" data-sc="big" aria-hidden="true"></div></div></div>
+      <div class="card" id="remind" hidden><h2>Đã hơn một tuần chưa sao lưu</h2><p class="note" id="remN"></p><div class="btns"><button type="button" class="pri" id="remB">Lưu file sao lưu</button><button type="button" id="remX">Để sau</button></div></div>
       <div class="card" id="fresh" hidden><h2>Bạn có dữ liệu ở app cũ?</h2><p class="note">Nhập file sao lưu để mang mọi khoản sang đây. Nếu mới dùng lần đầu, bạn bấm nút + để ghi khoản chi đầu tiên.</p><div class="btns"><button type="button" class="pri" id="freshB">Nhập file sao lưu</button><button type="button" id="freshX">Không cần, ẩn đi</button></div></div>
-      <div class="card" id="wCard"><div class="sub">Tổng tiền trong các ví</div><div class="net" id="wSum"></div><ul class="ws" id="wList"></ul><div class="btns"><button type="button" id="wAdd">+ Thêm ví</button><button type="button" id="wMove">Chuyển tiền</button></div></div>
+      <div class="card" id="wCard"><h2>Tiền đang nằm ở đâu</h2><div class="split" id="splitB" aria-hidden="true"></div><p class="note" id="splitN" aria-live="polite"></p><ul class="own" id="wList"></ul><div class="btns"><button type="button" class="pri" id="fAdd">+ Lập quỹ</button><button type="button" id="wAdd">+ Thêm ví</button><button type="button" id="wMove">Chuyển tiền</button></div></div>
+      <div class="card mon"><div class="sub">Còn lại để tiêu tháng này</div><div class="net" id="left"></div><div class="meter"><i id="meter"></i></div><div class="mrow"><span id="pct"></span><span id="sDay"></span></div>
+        <div class="pills"><div class="pill"><span>Đã tiêu</span><b id="sSpent"></b></div><div class="pill"><span>Thu nhập</span><b id="sInc"></b></div><div class="pill"><span>Để riêng</span><b id="sFix"></b></div><div class="pill" id="pPut" hidden><span>Vào quỹ</span><b id="sPut"></b></div></div>
+      </div>
+      <div class="card" id="fCard"><h2>Quỹ mua sắm</h2><p class="note" id="fNote"></p><ul class="fd" id="fList"></ul></div>
       <div class="card"><h2 id="pieT"></h2><ul id="art" class="art"></ul><div class="pie"><div class="donut" id="donut"><span id="donutC"></span></div><ul class="leg" id="leg"></ul></div></div>
       <div class="card"><div class="head"><h2>Ngân sách theo mục</h2><button id="editB" type="button">Sửa</button></div><div id="cats"></div></div>
     </div>
@@ -58,20 +59,25 @@
       <div id="gBody"></div>
     </div>
     <div data-s="inc" hidden>
-      <div class="card wallet incTop"><div class="hero low"><div class="sub">Thu nhập tháng <span id="incM"></span></div><div class="bal" id="incSum"></div><div class="mrow"><span id="incFix"></span></div><div class="scene" data-sc="low" aria-hidden="true"></div></div></div>
+      <div class="card wallet incTop"><div class="hero low"><div class="sub"><span id="incK">Thu nhập</span> tháng <span id="incM"></span></div><div class="bal" id="incSum"></div><div class="mrow"><span id="incFix"></span></div><div class="scene" data-sc="low" aria-hidden="true"></div></div></div>
+      <div id="loopQ"></div>
+      <div class="card"><h2>Đã ghi trong tháng</h2><ul class="tx" id="incL"></ul></div>
       <form class="card" id="inc">
         <h2 class="full" id="incT">Thêm thu nhập</h2>
-        <label class="full" data-k="fixed">Tiền cố định mỗi tháng (đ)<input id="fixed" inputmode="numeric" placeholder="0" autocomplete="off"></label>
-        <label data-k="usd">Tiền tự tay kiếm (USD)<input id="usd" inputmode="decimal" placeholder="0" autocomplete="off"></label>
-        <label data-k="usd">Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0" autocomplete="off"></label>
-        <label class="full" data-k="other">Thu nhập khác (đ)<input id="other" inputmode="numeric" placeholder="0" autocomplete="off"></label>
-        <label class="full" data-k="aside">Khoản để riêng mỗi tháng, không tính vào tiền tiêu (đ)<input id="aside" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label class="full">Nguồn từ đâu<input id="iSrc" maxlength="40" placeholder="Ví dụ: lương, gia đình gửi" autocomplete="off"></label>
+        <div class="full chips" id="iSrcs" role="group" aria-label="Nguồn hay dùng"></div>
+        <div class="full seg two" id="iUnit" role="group" aria-label="Loại tiền"><button type="button" data-u="vnd">Tiền Việt (đ)</button><button type="button" data-u="usd">Đô la (USD)</button></div>
+        <label class="full amt" id="iAmtL">Số tiền<input id="iAmt" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label class="full" id="rateL" hidden>Tỷ giá về tay (đ/USD)<input id="rate" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+        <label class="sw full"><input type="checkbox" id="iLoop"><i></i><span>Lặp lại mỗi tháng</span></label>
+        <label class="sw full"><input type="checkbox" id="iAside"><i></i><span>Để riêng, không tính vào tiền tiêu</span></label>
         <div class="full" id="iW" hidden><p class="lb">Cho vào ví</p><div class="chips" role="group" aria-label="Cho vào ví"></div></div>
         <button class="pri full" type="submit" id="incB">Lưu thu nhập</button>
         <button class="full" type="button" id="incX" hidden>Huỷ sửa</button>
-        <p class="note full" id="incN">Lưu xong, ô trở về 0 và tiền được cộng lên trên. Tiền nhận vào cuối tháng thì nhập cho tháng sau.</p>
+        <p class="note full" id="incN"></p>
       </form>
-      <div class="card"><h2>Đã ghi trong tháng</h2><ul class="tx" id="incL"></ul></div>
+      <div class="card" id="rCard"><h2>Gợi ý bỏ vào quỹ</h2><p class="note" id="rNote"></p><ul class="ws" id="rList"></ul>
+        <form id="rF"><label class="full">Khi có tiền từ<select id="rSrc"></select></label><label>Bỏ bao nhiêu %<input id="rPct" inputmode="decimal" placeholder="10" autocomplete="off"></label><label>Vào quỹ<select id="rFund"></select></label><button class="full" type="submit">Lưu gợi ý</button></form></div>
     </div>
   </section>
 
@@ -117,6 +123,7 @@
       <div class="btns"><button id="exp" type="button" class="pri">Xuất file sao lưu</button><button id="csv" type="button">Xuất Excel (CSV)</button><button id="imp" type="button">Nhập file</button></div>
       <input type="file" id="impF" accept=".json,application/json" hidden>
       <p class="note">Xoá app khỏi màn hình chính là mất dữ liệu. Nhớ xuất file sao lưu trước khi xoá app hoặc đổi máy.</p>
+      <details id="autoB"><summary>Bản lưu tự động trên máy này</summary><p class="note">App tự cất một bản mỗi ngày và một bản trước mỗi lần lên bản mới. Lên bản mới không đụng vào dữ liệu của bạn. Nếu thấy số liệu sai, bạn khôi phục từ đây.</p><ul class="ws" id="autoL"></ul></details>
     </div>
     <div class="card"><h2>Bản cập nhật</h2><p class="note" id="ver"></p><div class="btns"><button id="verB" type="button">Kiểm tra bản mới</button></div></div>
   </section>
@@ -175,6 +182,45 @@
     <button class="pri full" type="submit">Chuyển</button>
   </form>
 </div>
+<div class="card sheet" id="qSheet" role="dialog" aria-modal="true" aria-labelledby="qT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="qT"></h2><button class="shut" type="button">Đóng</button></div>
+  <form id="qF">
+    <label class="full">Muốn mua gì<input id="qName" maxlength="40" placeholder="Ví dụ: tai nghe mới" autocomplete="off" required></label>
+    <label class="full">Giá món đó, có thể để trống<input id="qGoal" inputmode="numeric" placeholder="0đ" autocomplete="off"></label>
+    <label class="full">Muốn mua vào ngày nào, có thể để trống<input id="qBy" type="date"></label>
+    <label class="full" id="qAmtL">Bỏ vào ngay bây giờ, có thể để trống<input id="qAmt" inputmode="numeric" placeholder="0đ" autocomplete="off"></label>
+    <div class="full" id="qW" hidden><p class="lb">Trừ vào ví</p><div class="chips" role="group" aria-label="Trừ vào ví"></div></div>
+    <button class="pri full" type="submit" id="qB"></button>
+    <button class="full" type="button" id="qDel">Xoá quỹ</button>
+  </form>
+</div>
+<div class="card sheet" id="pSheet" role="dialog" aria-modal="true" aria-labelledby="pT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="pT"></h2><button class="shut" type="button">Đóng</button></div>
+  <div class="net" id="pBal"></div><p class="note" id="pGoal"></p><div class="bar" id="pBar"><i></i></div>
+  <form id="pF">
+    <div class="full seg three" id="pMode" role="group" aria-label="Việc cần làm"><button type="button" data-m="in">Bỏ tiền vào</button><button type="button" data-m="buy">Mua</button><button type="button" data-m="out">Rút về ví</button></div>
+    <label class="full amt"><span id="pAmtT"></span><input id="pAmt" inputmode="numeric" placeholder="0đ" autocomplete="off"></label>
+    <label class="full" id="pCatL">Ghi vào mục<select id="pCat"></select></label>
+    <div class="full" id="pW" hidden><p class="lb" id="pWT"></p><div class="chips" role="group" aria-labelledby="pWT"></div></div>
+    <p class="note full" id="pN"></p>
+    <button class="pri full" type="submit" id="pB"></button>
+    <button class="full" type="button" id="pEdit">Sửa hoặc xoá quỹ</button>
+  </form>
+  <div id="pSale"></div>
+</div>
+<div class="card sheet" id="gSheet" role="dialog" aria-modal="true" aria-labelledby="gT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="gT" tabindex="-1">Bỏ vào quỹ luôn không?</h2><button class="shut" type="button">Đóng</button></div>
+  <p class="note" id="gN"></p>
+  <form id="gF"><div class="full" id="gL"></div><button class="pri full" type="submit">Bỏ vào quỹ</button><button class="full" type="button" id="gX">Để sau</button></form>
+</div>
+<div class="card sheet" id="aSheet" role="dialog" aria-modal="true" aria-labelledby="aT" inert>
+  <div class="grab"></div>
+  <div class="head"><h2 id="aT" tabindex="-1"></h2><button class="shut" type="button">Đóng</button></div>
+  <p class="note" id="aN"></p><div class="ask" id="aBtns"></div>
+</div>
 <button class="fab" id="fab" aria-label="Thêm khoản chi">+</button>
 <div class="toast" id="toast" role="status"><span></span><button type="button" hidden>Hoàn tác</button></div>
 <nav id="nav">
@@ -183,6 +229,7 @@
   <button data-go="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Tìm kiếm</button>
   <button data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Cá nhân hoá</button>
 </nav>
+<script src="kho.js"></script>
 <script src="skins.js"></script>
 <script src="app.js"></script>
 </body>
